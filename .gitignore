@@ -1,0 +1,19 @@
+bin/
+obj/
+dist/
+.vs/
+.gradle/
+.kotlin/
+.omc/
+build/
+local.properties
+*.user
+*.jks
+*.keystore
+*.pfx
+skill-claude/
+# Solo sul PC: appunti, guide di prova e schermate
+RESOCONTO.txt
+docs/prova-fase-*.md
+docs/schermate/
+docs/design/anteprima*

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulsantPC: il telefono comanda il PC</title>
+<meta name="description" content="Volume dei programmi, musica e soundboard del PC Windows dal telefono Android, sulla rete di casa. Gratis.">
+<link rel="canonical" href="https://cesa028.github.io/pulsantpc/">
+<meta property="og:title" content="PulsantPC: il telefono comanda il PC">
+<meta property="og:description" content="Volume, musica e soundboard del PC dal telefono Android. Gratis.">
+<meta property="og:url" content="https://cesa028.github.io/pulsantpc/">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<header class="wrap top">
+  <a class="who" href="./"><img src="favicon.png" width="36" height="36" alt="">PulsantPC</a>
+  <nav aria-label="Menu"><a class="opt" href="./#come">Come si usa</a><a class="opt" href="./#discord">Discord</a><a href="./#domande">Domande</a></nav>
+</header>
+<main id="contenuto">
+<div class="wrap hero">
+  <div>
+    <h1>Comanda il PC dal telefono</h1>
+    <p class="mu">Alza e abbassa ogni programma, cambia canzone e fai partire i tuoi suoni, senza uscire dal gioco.</p>
+    <div class="get">
+      <a class="btn" href="https://github.com/Cesa028/pulsantpc/releases/download/v1.0.0/PulsantPC-Setup-1.0.0.exe">Scarica per Windows<small>Windows 10 e 11, 63 MB</small></a>
+      <a class="btn alt" href="https://github.com/Cesa028/pulsantpc/releases/download/v1.0.0/PulsantPC-1.0.0.apk">Scarica per Android<small>Android 8 o successivo, 2,5 MB</small></a>
+    </div>
+    <p class="mu note">Servono tutti e due. Versione 1.0.0.</p>
+  </div>
+  <figure class="stage">
+    <picture><source srcset="img/pc-scuro.webp" media="(prefers-color-scheme:dark)"><img class="pc" src="img/pc.webp" width="902" height="629" alt="PulsantPC su Windows, pagina Suoni con tre tasti pronti"></picture>
+    <picture><source srcset="img/telefono-scuro.webp" media="(prefers-color-scheme:dark)"><img class="tel" src="img/telefono-chiaro.webp" width="540" height="1200" alt="La stessa pagina sul telefono, con il suono Applauso in riproduzione"></picture>
+  </figure>
+</div>
+<section class="wrap sec">
+  <h2>Cosa fai dal telefono</h2>
+  <ul class="three">
+    <li class="card"><h3>Volume</h3><p>Il volume generale e quello di ogni programma aperto, con il tasto per silenziarlo.</p></li>
+    <li class="card"><h3>Musica</h3><p>Pausa, avanti e indietro sul brano che il PC sta riproducendo.</p></li>
+    <li class="card"><h3>Suoni</h3><p>Trascina i tuoi file sul PC e diventano tasti sul telefono, divisi in pagine.</p></li>
+  </ul>
+</section>
+<section class="wrap sec" id="come">
+  <h2>Pronto in tre passi</h2>
+  <ol class="three">
+    <li class="card"><span class="num" aria-hidden="true">1</span><h3>Installa sul PC</h3><p>Apri PulsantPC e, se lo chiede, consenti i collegamenti dalla rete di casa.</p></li>
+    <li class="card"><span class="num" aria-hidden="true">2</span><h3>Installa sul telefono</h3><p>Apri l'APK. Android ti chiede il permesso di installare app dal browser.</p></li>
+    <li class="card"><span class="num" aria-hidden="true">3</span><h3>Inquadra il codice</h3><p>Sul PC premi «Collega un telefono» e inquadra il QR. Va fatto una volta sola.</p></li>
+  </ol>
+</section>
+<section class="wrap sec" id="discord">
+  <h2>Fai sentire i suoni su Discord</h2>
+  <div class="big">
+    <div><p>L'installer può aggiungere VB-CABLE, un microfono virtuale. In Discord scegli «CABLE Output» come dispositivo di ingresso e gli altri sentono i suoni, insieme alla tua voce se vuoi.</p><p>Dopo l'installazione di VB-CABLE va riavviato il PC.</p></div>
+    <div class="mu"><p>VB-CABLE è un programma di VB-Audio, incluso senza modifiche. È donationware: se ti è utile, puoi fare una donazione al suo autore su <a href="https://www.vb-cable.com">www.vb-cable.com</a>.</p><p>Se non ti serve, togli la spunta durante l'installazione.</p></div>
+  </div>
+</section>
+<section class="wrap sec" id="domande">
+  <h2>Domande</h2>
+  <details><summary>Windows dice che ha protetto il PC. È normale?</summary><p>Sì: il programma non ha una firma a pagamento, quindi Windows non riconosce chi lo pubblica. Se l'hai scaricato da questa pagina, premi «Ulteriori informazioni» e poi «Esegui comunque».</p></details>
+  <details><summary>Chi può comandare il mio PC?</summary><p>Solo i telefoni che hai collegato tu, e solo dalla tua rete. Il telefono può chiedere le azioni previste, come cambiare un volume o avviare un suono: non può eseguire comandi liberi. Dal PC puoi rimuovere un telefono quando vuoi.</p></details>
+  <details><summary>Funziona fuori casa?</summary><p>No. Telefono e PC devono essere sulla stessa rete.</p></details>
+  <details><summary>Il telefono non trova il PC. Cosa controllo?</summary><p>Che PulsantPC sia aperto sul PC, che i due siano sulla stessa rete e che in Windows la rete sia impostata come privata. Se PulsantPC mostra un avviso sul firewall, premi «Consenti».</p></details>
+  <details><summary>C'è per iPhone o Mac?</summary><p>No, per ora solo Android e Windows.</p></details>
+</section>
+</main>
+<footer class="wrap">
+  <p>© 2026 Cesa028. PulsantPC è gratuito, con licenza MIT.</p>
+  <ul><li><a href="https://github.com/Cesa028/pulsantpc">Codice e segnalazioni su GitHub</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="https://www.vb-cable.com">Sito di VB-CABLE</a></li></ul>
+</footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PulsantPC.App/PulsantPC.App.csproj" />
+  <Project Path="PulsantPC.Core/PulsantPC.Core.csproj" />
+  <Project Path="PulsantPC.Tests/PulsantPC.Tests.csproj" />
+  <Project Path="PulsantPC.Windows/PulsantPC.Windows.csproj" />
+</Solution>

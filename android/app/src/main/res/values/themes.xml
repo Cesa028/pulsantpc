@@ -1,0 +1,7 @@
+<resources>
+    <color name="launch">#F2F2F7</color>
+    <color name="icon_background">#121214</color>
+    <style name="Theme.PulsantPC" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch</item>
+    </style>
+</resources>

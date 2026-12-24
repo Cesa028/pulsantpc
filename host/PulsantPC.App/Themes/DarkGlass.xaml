@@ -1,0 +1,11 @@
+<!-- Generato da tools/design.py: modifica docs/design/tokens.json, non questo file -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <SolidColorBrush x:Key="WindowBg" Color="Transparent"/>
+    <SolidColorBrush x:Key="SideBg" Color="#E6242427"/>
+    <SolidColorBrush x:Key="PageBg" Color="#C4161618"/>
+    <SolidColorBrush x:Key="CardBg" Color="#992C2C2E"/>
+    <SolidColorBrush x:Key="CardGlow" Color="#10FFFFFF"/>
+    <LinearGradientBrush x:Key="CardRim" StartPoint="0,0" EndPoint="1,1"><GradientStop Offset="0" Color="#57FFFFFF"/><GradientStop Offset="0.22" Color="#0EFFFFFF"/><GradientStop Offset="0.78" Color="#0EFFFFFF"/><GradientStop Offset="1" Color="#33FFFFFF"/></LinearGradientBrush>
+</ResourceDictionary>

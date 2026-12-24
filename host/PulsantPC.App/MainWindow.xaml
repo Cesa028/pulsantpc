@@ -1,0 +1,581 @@
+<Window x:Class="PulsantPC.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:PulsantPC.App.Services"
+        xmlns:vm="clr-namespace:PulsantPC.App.ViewModels"
+        Title="PulsantPC" Icon="Assets/app.ico" MinWidth="600" MinHeight="540"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" AllowDrop="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" Background="{DynamicResource WindowBg}">
+    <Window.Resources>
+        <!-- Riga separatrice tra le voci di un gruppo: manca sopra la prima -->
+        <Style x:Key="RowLine" TargetType="Border" BasedOn="{StaticResource Separator}">
+            <Setter Property="Margin" Value="56,0,0,0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Una riga del mixer, uguale per il volume generale e per i programmi -->
+        <DataTemplate DataType="{x:Type vm:VolumeItemViewModel}">
+            <StackPanel>
+                <Border Style="{StaticResource RowLine}"/>
+                <Grid Margin="0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/><ColumnDefinition MaxWidth="200"/><ColumnDefinition/><ColumnDefinition Width="60"/><ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border>
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Tile}">
+                                <Style.Triggers><DataTrigger Binding="{Binding Id}" Value="master"><Setter Property="Background" Value="{DynamicResource PrimarySoft}"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Path Visibility="{Binding HasIcon, Converter={StaticResource Hide}}">
+                                <Path.Style>
+                                    <Style TargetType="Path" BasedOn="{StaticResource IconSmall}">
+                                        <Setter Property="Data" Value="{StaticResource IconApp}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Id}" Value="master">
+                                                <Setter Property="Data" Value="{StaticResource IconSpeaker}"/>
+                                                <Setter Property="Stroke" Value="{DynamicResource PrimaryText}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Path.Style>
+                            </Path>
+                            <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource Label}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding Name}" Margin="16,0,8,0" VerticalAlignment="Center"/>
+                    <Slider Grid.Column="2" Maximum="1" SmallChange="0.02" LargeChange="0.1" Value="{Binding Volume}" AutomationProperties.Name="{Binding VolumeLabel}">
+                        <Slider.Style>
+                            <Style TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+                                <Style.Triggers><DataTrigger Binding="{Binding Muted}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Control}"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Slider.Style>
+                    </Slider>
+                    <TextBlock Grid.Column="3" Text="{Binding Level}" Style="{StaticResource Muted}" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Typography.NumeralAlignment="Tabular"/>
+                    <ToggleButton Grid.Column="4" Style="{StaticResource MuteButton}" IsChecked="{Binding Muted}" AutomationProperties.Name="{Binding MuteLabel}"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid Visibility="{Binding Welcome, Converter={StaticResource Hide}}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+            <Border Background="{DynamicResource SideBg}" BorderBrush="{DynamicResource SideLine}" BorderThickness="0,0,1,0" Padding="12,16">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Width" Value="216"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Width" Value="69"/></DataTrigger></Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <ListBox ItemsSource="{Binding Pages}" SelectedIndex="{Binding Page}" ItemContainerStyle="{StaticResource NavItem}"
+                         Background="Transparent" BorderThickness="0" Padding="0" AutomationProperties.Name="Sezioni"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </Border>
+
+            <Border Grid.Column="1" Background="{DynamicResource PageBg}">
+                <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="24,24,24,32" MaxWidth="760">
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Warn}">
+                                    <Style.Triggers><DataTrigger Binding="{Binding StartError}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding StartError}" Style="{StaticResource Body}"/>
+                        </Border>
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Warn}">
+                                    <Style.Triggers><DataTrigger Binding="{Binding ErrorDetails}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel>
+                                <Path DockPanel.Dock="Left" Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Stroke="{DynamicResource WarnInk}" VerticalAlignment="Top" Margin="0,0,16,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="Qualcosa non ha funzionato" Style="{StaticResource WarnTitle}"/>
+                                    <TextBlock Text="PulsantPC resta attivo. Se succede ancora, copia i dettagli per chiedere aiuto." Style="{StaticResource Body}" Margin="0,0,0,12"/>
+                                    <WrapPanel><Button Content="Copia dettagli" Command="{Binding CopyErrorCommand}" Style="{StaticResource WarnButton}" Margin="0,0,8,0"/><Button Content="Chiudi" Command="{Binding DismissErrorCommand}" Style="{StaticResource WarnButton}" Margin="0,0,8,0"/></WrapPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- TELEFONI -->
+                        <StackPanel s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding OnPhones, Converter={StaticResource Show}}">
+                            <DockPanel Margin="4,0,0,20">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="16,8" Command="{Binding Pairing.OpenCommand}" ToolTip="Ctrl+N" AutomationProperties.Name="Collega un telefono">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource IconSmall}" Data="{StaticResource IconPlus}" Stroke="{DynamicResource OnPrimary}"/>
+                                        <TextBlock Text="Collega un telefono" Margin="8,0,4,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="Telefoni" Style="{StaticResource Title}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Border Style="{StaticResource Warn}" Visibility="{Binding PublicNetwork, Converter={StaticResource Show}}">
+                                <DockPanel>
+                                    <Path DockPanel.Dock="Left" Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Stroke="{DynamicResource WarnInk}" VerticalAlignment="Top" Margin="0,0,16,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Windows considera pubblica questa rete" Style="{StaticResource WarnTitle}"/>
+                                        <TextBlock Text="Per questo può bloccare il telefono. Se sei a casa, apri le proprietà della rete e scegli «Rete privata»." Style="{StaticResource Body}" Margin="0,0,0,12"/>
+                                        <WrapPanel><Button Content="Apri impostazioni di rete" Command="{Binding OpenNetworkSettingsCommand}" Style="{StaticResource WarnButton}" Margin="0,0,8,0"/><Button Content="Ricontrolla" Command="{Binding RecheckNetworkCommand}" Style="{StaticResource WarnButton}" Margin="0,0,8,0"/></WrapPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Warn}" Visibility="{Binding FirewallClosed, Converter={StaticResource Show}}">
+                                <DockPanel>
+                                    <Path DockPanel.Dock="Left" Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Stroke="{DynamicResource WarnInk}" VerticalAlignment="Top" Margin="0,0,16,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Il firewall può bloccare il telefono" Style="{StaticResource WarnTitle}"/>
+                                        <TextBlock Text="Consenti i collegamenti dalla rete di casa. Windows ti chiederà una conferma." Style="{StaticResource Body}" Margin="0,0,0,12"/>
+                                        <WrapPanel><Button Content="Consenti" Command="{Binding FixFirewallCommand}" Style="{StaticResource WarnButton}" Margin="0,0,8,0"/></WrapPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <ContentControl Style="{StaticResource Card}" Padding="32" Visibility="{Binding NoDevices, Converter={StaticResource Show}}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource Hero}" Margin="0,0,0,16"><Path Style="{StaticResource IconLarge}" Data="{StaticResource IconPhone}"/></Border>
+                                    <TextBlock Text="Nessun telefono collegato" Style="{StaticResource SheetTitle}"/>
+                                    <TextBlock Text="Installa l'app sul telefono, premi «Collega un telefono» e inquadra il codice QR." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </ContentControl>
+
+                            <ContentControl Style="{StaticResource Card}" Padding="16,4" Visibility="{Binding NoDevices, Converter={StaticResource Hide}}">
+                                <ItemsControl ItemsSource="{Binding Devices}" AlternationCount="999" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border Style="{StaticResource RowLine}"/>
+                                                <DockPanel Margin="0,12">
+                                                    <Button DockPanel.Dock="Right" Content="Rimuovi" Command="{Binding AskRemoveCommand}" Style="{StaticResource DangerButton}" VerticalAlignment="Center"
+                                                            AutomationProperties.Name="{Binding RemoveLabel}" Visibility="{Binding Confirming, Converter={StaticResource Hide}}"/>
+                                                    <Border x:Name="Tile" DockPanel.Dock="Left" Style="{StaticResource Tile}">
+                                                        <Path x:Name="TileIcon" Style="{StaticResource IconSmall}" Data="{StaticResource IconPhone}"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center" Margin="16,0">
+                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Label}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Success}" Visibility="Collapsed"/>
+                                                            <TextBlock x:Name="Status" Text="{Binding Status}" Style="{StaticResource Muted}"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <StackPanel Margin="56,0,0,12" Visibility="{Binding Confirming, Converter={StaticResource Show}}">
+                                                    <TextBlock Text="Rimuoverlo? Per usarlo di nuovo dovrai ripetere il collegamento." Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                                                    <WrapPanel>
+                                                        <Button Content="Annulla" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+                                                        <Button Content="Sì, rimuovi" Command="{Binding RemoveCommand}" Style="{StaticResource DangerButton}"/>
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Connected}" Value="True">
+                                                    <Setter TargetName="Tile" Property="Background" Value="{DynamicResource PrimarySoft}"/>
+                                                    <Setter TargetName="TileIcon" Property="Stroke" Value="{DynamicResource PrimaryText}"/>
+                                                    <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource Success}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ContentControl>
+                        </StackPanel>
+
+                        <!-- VOLUME -->
+                        <StackPanel s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding OnVolume, Converter={StaticResource Show}}">
+                            <TextBlock Text="Volume" Style="{StaticResource Title}" Margin="4,2,0,22"/>
+                            <ContentControl Style="{StaticResource Card}" Visibility="{Binding Volume.HasOutput, Converter={StaticResource Hide}}">
+                                <TextBlock Text="Il PC non ha un'uscita audio attiva. Collega cuffie o casse: i volumi appariranno qui." Style="{StaticResource Muted}"/>
+                            </ContentControl>
+                            <StackPanel Visibility="{Binding Volume.HasOutput, Converter={StaticResource Show}}">
+                                <ContentControl Style="{StaticResource Card}" Padding="16,4"><ContentControl Content="{Binding Volume.Master}" Focusable="False"/></ContentControl>
+                                <TextBlock Text="Programmi" Style="{StaticResource Section}"/>
+                                <ContentControl Style="{StaticResource Card}" Padding="16,4">
+                                    <StackPanel>
+                                        <TextBlock Text="Nessun programma con audio aperto. Apri Spotify, il browser o un gioco: apparirà qui." Style="{StaticResource Muted}" Margin="0,12" Visibility="{Binding Volume.NoApps, Converter={StaticResource Show}}"/>
+                                        <ItemsControl ItemsSource="{Binding Volume.Apps}" AlternationCount="999" Focusable="False"/>
+                                    </StackPanel>
+                                </ContentControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- SUONI -->
+                        <StackPanel s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding OnSounds, Converter={StaticResource Show}}">
+                        <!-- DataContext sul figlio: messo qui sopra, farebbe cercare OnSounds nell'oggetto sbagliato e la pagina resterebbe sempre visibile. -->
+                        <StackPanel DataContext="{Binding Sounds}">
+                            <DockPanel Margin="4,0,0,20">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="16,8" Command="{Binding ChooseFilesCommand}" AutomationProperties.Name="Aggiungi suoni">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource IconSmall}" Data="{StaticResource IconPlus}" Stroke="{DynamicResource OnPrimary}"/>
+                                        <TextBlock Text="Aggiungi suoni" Margin="8,0,4,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button DockPanel.Dock="Right" Content="Ferma tutto" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Command="{Binding StopAllCommand}" IsEnabled="{Binding AnyPlaying}"/>
+                                <TextBlock Text="Suoni" Style="{StaticResource Title}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Border Background="{DynamicResource Raised}" CornerRadius="22" Padding="4" Margin="0,0,0,20" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Content="Tasti" GroupName="SoundSections" IsChecked="{Binding OnKeys}" Style="{StaticResource Choice}"/>
+                                    <RadioButton Content="Uscita e Discord" GroupName="SoundSections" IsChecked="{Binding OnOutputs}" Style="{StaticResource Choice}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Warn}" Visibility="{Binding ImportProblem, Converter={StaticResource ShowText}}">
+                                <StackPanel>
+                                    <TextBlock Text="Alcuni file non sono stati aggiunti" Style="{StaticResource WarnTitle}"/>
+                                    <TextBlock Text="{Binding ImportProblem}" Style="{StaticResource Body}" Margin="0,0,0,12"/>
+                                    <WrapPanel><Button Content="Chiudi" Command="{Binding DismissImportProblemCommand}" Style="{StaticResource WarnButton}"/></WrapPanel>
+                                </StackPanel>
+                            </Border>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,8" Margin="0,0,0,16" Visibility="{Binding Importing, Converter={StaticResource ShowText}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Annulla" Command="{Binding CancelImportCommand}" Style="{StaticResource SecondaryButton}"/>
+                                    <TextBlock Text="{Binding Importing}" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,16,0" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                                </DockPanel>
+                            </ContentControl>
+
+                            <StackPanel Visibility="{Binding OnKeys, Converter={StaticResource Show}}">
+                            <DockPanel Margin="0,0,0,12">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding AddPageCommand}" ToolTip="Aggiungi una pagina" AutomationProperties.Name="Aggiungi una pagina" VerticalAlignment="Top">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource IconPlus}"/>
+                                </Button>
+                                <ItemsControl ItemsSource="{Binding Pages}" Focusable="False" Margin="0,0,8,0" AutomationProperties.Name="Pagine">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource Raised}" CornerRadius="22" Padding="4" Margin="0,0,8,8">
+                                                <RadioButton GroupName="SoundPages" IsChecked="{Binding Selected}" Style="{StaticResource Choice}" AutomationProperties.Name="{Binding Name}"><TextBlock Text="{Binding Name}"/></RadioButton>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,8" Margin="0,0,0,12" Visibility="{Binding ManyPages, Converter={StaticResource Show}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Elimina pagina" Command="{Binding RemovePageCommand}" Style="{StaticResource DangerButton}"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,8,0" Command="{Binding PageRightCommand}" ToolTip="Sposta la pagina a destra" AutomationProperties.Name="Sposta la pagina a destra"><Path Style="{StaticResource IconSmall}" Data="{StaticResource IconNext}"/></Button>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="8,0" Command="{Binding PageLeftCommand}" ToolTip="Sposta la pagina a sinistra" AutomationProperties.Name="Sposta la pagina a sinistra"><Path Style="{StaticResource IconSmall}" Data="{StaticResource IconBack}"/></Button>
+                                    <TextBox Text="{Binding PageName}" MaxLength="40" AutomationProperties.Name="Nome della pagina"/>
+                                </DockPanel>
+                            </ContentControl>
+
+                            <ContentControl Style="{StaticResource Card}" Padding="32" Visibility="{Binding NoSounds, Converter={StaticResource Show}}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource Hero}" Margin="0,0,0,16"><Path Style="{StaticResource IconLarge}" Data="{StaticResource IconSounds}"/></Border>
+                                    <TextBlock Text="Nessun suono in questa pagina" Style="{StaticResource SheetTitle}"/>
+                                    <TextBlock Text="Trascina qui i file audio, oppure premi «Aggiungi suoni». Sul telefono diventano tasti." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </ContentControl>
+                            <ContentControl Style="{StaticResource Card}" Padding="8,4,16,4" Visibility="{Binding NoSounds, Converter={StaticResource Hide}}">
+                                <ItemsControl ItemsSource="{Binding Sounds}" AlternationCount="999" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel AllowDrop="True" Background="Transparent" PreviewDragOver="OnSoundDragOver" DragLeave="OnSoundDragLeave" PreviewDrop="OnSoundDrop">
+                                                <Border x:Name="Line" Style="{StaticResource RowLine}"/>
+                                                <Border x:Name="Target" Height="3" CornerRadius="1.5" Background="{DynamicResource Primary}" Visibility="Collapsed"/>
+                                                <Grid Margin="0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="32"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="140"/><ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Background="Transparent" Cursor="SizeAll" ToolTip="Trascina per cambiare l'ordine" MouseMove="OnGripMove"><Path Style="{StaticResource IconSmall}" Data="{StaticResource IconGrip}" Stroke="{DynamicResource InkMuted}"/></Border>
+                                                    <Button x:Name="Play" Grid.Column="1" Style="{StaticResource IconButton}" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding PlayLabel}">
+                                                        <Path x:Name="PlayIcon" Style="{StaticResource IconSmall}" Data="{StaticResource IconPlay}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                    </Button>
+                                                    <TextBox Grid.Column="2" Text="{Binding Name}" MaxLength="40" Margin="12,0" AutomationProperties.Name="Nome del suono"/>
+                                                    <Slider Grid.Column="3" Maximum="1" SmallChange="0.02" LargeChange="0.1" Value="{Binding Volume}" AutomationProperties.Name="{Binding VolumeLabel}" VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="4" Style="{StaticResource IconButton}" Margin="12,0,0,0" Click="OnSoundMore" ToolTip="Altre azioni" AutomationProperties.Name="{Binding MoreLabel}"><Path Style="{StaticResource IconSmall}" Data="{StaticResource IconMore}"/></Button>
+                                                </Grid>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Playing}" Value="True">
+                                                    <Setter TargetName="Play" Property="Background" Value="{DynamicResource Primary}"/>
+                                                    <Setter TargetName="Play" Property="Foreground" Value="{DynamicResource OnPrimary}"/>
+                                                    <Setter TargetName="PlayIcon" Property="Data" Value="{StaticResource IconStop}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding DropHere}" Value="True"><Setter TargetName="Target" Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ContentControl>
+
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding OnOutputs, Converter={StaticResource Show}}">
+                            <TextBlock Text="Dove li senti tu" Style="{StaticResource Section}" Margin="4,0,0,12"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,4">
+                                <StackPanel>
+                                    <DockPanel Margin="0,12">
+                                        <ComboBox DockPanel.Dock="Right" Width="260" ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" VerticalAlignment="Center" AutomationProperties.Name="Uscita dei suoni"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Uscita" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Cuffie o casse del PC." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <Grid Margin="0,12">
+                                        <Grid.ColumnDefinitions><ColumnDefinition MinWidth="120" Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Volume" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                        <Slider Grid.Column="1" Maximum="1" SmallChange="0.02" LargeChange="0.1" Value="{Binding Volume}" AutomationProperties.Name="Volume"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Style="{StaticResource Muted}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                    </Grid>
+                                </StackPanel>
+                            </ContentControl>
+
+                            <TextBlock Text="Discord e giochi" Style="{StaticResource Section}"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,4">
+                                <StackPanel>
+                                    <DockPanel Margin="0,12">
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Share}" VerticalAlignment="Center" AutomationProperties.Name="Fai sentire i suoni agli altri"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Fai sentire i suoni agli altri" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Li manda a un microfono virtuale, che scegli in Discord o nel gioco." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel Visibility="{Binding Share, Converter={StaticResource Show}}">
+                                    <StackPanel Margin="0,0,0,12" Visibility="{Binding NoCable, Converter={StaticResource Show}}">
+                                        <TextBlock Text="Manca il microfono virtuale" Style="{StaticResource Label}"/>
+                                        <TextBlock Text="Lo aggiunge VB-CABLE, un programma di VB-Audio. È donationware: se ti è utile, puoi fare una donazione su www.vb-cable.com. Nella sua finestra premi «Install Driver», poi riavvia il PC." Style="{StaticResource Muted}" Margin="0,0,0,12"/>
+                                        <WrapPanel><Button Content="Installa VB-CABLE" Command="{Binding InstallCableCommand}" Visibility="{Binding CableIncluded, Converter={StaticResource Show}}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"/><Button Content="Sito di VB-CABLE" Command="{Binding OpenCableSiteCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"/><Button Content="Ricontrolla" Command="{Binding RecheckCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"/></WrapPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="In Discord, Impostazioni, Voce e video: come dispositivo di ingresso scegli «CABLE Output» e spegni la soppressione del rumore, che taglierebbe i suoni." Style="{StaticResource Body}" Margin="0,0,0,12" Visibility="{Binding ShareReady, Converter={StaticResource Show}}"/>
+                                    <StackPanel Margin="0,0,0,12" Visibility="{Binding ShareProblem, Converter={StaticResource ShowText}}">
+                                        <TextBlock Text="{Binding ShareProblem}" Style="{StaticResource Body}" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Polite"/>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel Margin="0,12">
+                                        <ComboBox DockPanel.Dock="Right" Width="260" ItemsSource="{Binding ShareOutputs}" SelectedItem="{Binding ShareOutput}" VerticalAlignment="Center" AutomationProperties.Name="Microfono virtuale"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Microfono virtuale" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="L'uscita che gli altri sentono." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <Grid Margin="0,12">
+                                        <Grid.ColumnDefinitions><ColumnDefinition MinWidth="120" Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Volume per gli altri" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                        <Slider Grid.Column="1" Maximum="1" SmallChange="0.02" LargeChange="0.1" Value="{Binding ShareVolume}" AutomationProperties.Name="Volume per gli altri"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding ShareVolumeText}" Style="{StaticResource Muted}" TextAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                                    </Grid>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel Margin="0,12">
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Microphone}" VerticalAlignment="Center" AutomationProperties.Name="Unisci il microfono"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Unisci il microfono" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Gli altri sentono la tua voce insieme ai suoni, finché PulsantPC resta aperto." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel Visibility="{Binding Microphone, Converter={StaticResource Show}}">
+                                    <StackPanel Margin="0,0,0,12" Visibility="{Binding VoiceProblem, Converter={StaticResource ShowText}}">
+                                        <TextBlock Text="{Binding VoiceProblem}" Style="{StaticResource Body}" Foreground="{DynamicResource Danger}" AutomationProperties.LiveSetting="Polite"/>
+                                        <WrapPanel Margin="0,8,0,0"><Button Content="Apri i permessi del microfono" Command="{Binding OpenMicrophoneSettingsCommand}" Style="{StaticResource SecondaryButton}"/></WrapPanel>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel Margin="0,12">
+                                        <ComboBox DockPanel.Dock="Right" Width="260" ItemsSource="{Binding Inputs}" SelectedItem="{Binding Input}" VerticalAlignment="Center" AutomationProperties.Name="Microfono"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Microfono" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Quello con cui parli." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ContentControl>
+                            </StackPanel>
+                        </StackPanel>
+                        </StackPanel>
+
+                        <!-- IMPOSTAZIONI -->
+                        <StackPanel s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding OnSettings, Converter={StaticResource Show}}">
+                            <TextBlock Text="Impostazioni" Style="{StaticResource Title}" Margin="4,2,0,22"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,4">
+                                <StackPanel>
+                                    <DockPanel Margin="0,12">
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}" VerticalAlignment="Center" AutomationProperties.Name="Avvia con Windows"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Avvia con Windows" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Parte in silenzio, accanto all'orologio." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel Margin="0,12">
+                                        <TextBox DockPanel.Dock="Right" Width="220" MaxLength="40" Text="{Binding PcName}" AutomationProperties.Name="Nome del PC"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Nome del PC" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="È quello che vedi sul telefono." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </ContentControl>
+                            <TextBlock Text="Aspetto" Style="{StaticResource Section}"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,12">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource Raised}" CornerRadius="22" Padding="4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Content="Sistema" GroupName="Theme" IsChecked="{Binding ThemeSystem}" Style="{StaticResource Choice}"/>
+                                            <RadioButton Content="Chiaro" GroupName="Theme" IsChecked="{Binding ThemeLight}" Style="{StaticResource Choice}"/>
+                                            <RadioButton Content="Scuro" GroupName="Theme" IsChecked="{Binding ThemeDark}" Style="{StaticResource Choice}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="Tema" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </ContentControl>
+                            <TextBlock Text="Aggiornamenti" Style="{StaticResource Section}"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="16,4" DataContext="{Binding Updates}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,12">
+                                        <Button DockPanel.Dock="Right" Content="Controlla aggiornamenti" Command="{Binding CheckCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Visibility="{Binding Downloading, Converter={StaticResource Hide}}"/>
+                                        <Button DockPanel.Dock="Right" Content="Annulla" Command="{Binding CancelDownloadCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Visibility="{Binding Downloading, Converter={StaticResource Show}}"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Installed}" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding LastCheck}" Style="{StaticResource Muted}"/>
+                                            <TextBlock Text="{Binding Message}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+                                                        <Style.Triggers><DataTrigger Binding="{Binding Message}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="8" Margin="0,0,0,16" AutomationProperties.Name="Scaricamento dell'aggiornamento" Visibility="{Binding Downloading, Converter={StaticResource Show}}"/>
+                                    <Button Content="{Binding InstallLabel}" Command="{Binding InstallCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,0,0,16" Visibility="{Binding Ready, Converter={StaticResource Show}}"/>
+                                    <Border Style="{StaticResource Separator}"/>
+                                    <DockPanel Margin="0,12">
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Automatic}" VerticalAlignment="Center" AutomationProperties.Name="Controlla all'apertura"/>
+                                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Controlla all'apertura" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="Ti avviso se esce una versione nuova. Decidi tu se installarla." Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </ContentControl>
+                        </StackPanel>
+
+                        <!-- INFORMAZIONI -->
+                        <StackPanel s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding OnAbout, Converter={StaticResource Show}}">
+                            <TextBlock Text="Informazioni" Style="{StaticResource Title}" Margin="4,2,0,22"/>
+                            <ContentControl Style="{StaticResource Card}" Padding="20">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Image Source="Assets/logo.png" Width="56" Height="56" Margin="0,0,16,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="PulsantPC" Style="{StaticResource Section}" Margin="0"/>
+                                            <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="© 2026 Cesa028. Licenza MIT." Style="{StaticResource Muted}" Margin="0,16,0,0"/>
+                                    <TextBlock Text="Usa .NET, NAudio, QRCoder, CommunityToolkit.Mvvm (MIT) e le icone Lucide (ISC)." Style="{StaticResource Muted}"/>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <Button Content="Leggi le licenze" Command="{Binding OpenLicensesCommand}" Style="{StaticResource SecondaryButton}" Margin="0,4,8,0"/>
+                                        <Button Content="Mostra il registro" Command="{Binding OpenLogCommand}" Style="{StaticResource SecondaryButton}" Margin="0,4,0,0"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ContentControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- BENVENUTO -->
+        <Border Background="{DynamicResource PageBg}" s:Fade.OnShow="True" Visibility="{Binding Welcome, Converter={StaticResource Show}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Width="360" VerticalAlignment="Center" Margin="0,24">
+                    <Border Style="{StaticResource Hero}" Margin="0,0,0,20"><Path Style="{StaticResource IconLarge}" Data="{StaticResource IconDevices}"/></Border>
+                    <TextBlock Text="Benvenuto in PulsantPC" Style="{StaticResource SheetTitle}" Margin="0,0,0,20"/>
+                    <ContentControl Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,24">
+                        <StackPanel>
+                            <DockPanel Margin="0,6">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PrimarySoft}"><TextBlock Text="1" Style="{StaticResource Label}" Foreground="{DynamicResource PrimaryText}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Text="Installa l'app sul telefono Android" Style="{StaticResource Body}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PrimarySoft}"><TextBlock Text="2" Style="{StaticResource Label}" Foreground="{DynamicResource PrimaryText}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Text="Usa lo stesso Wi-Fi del PC" Style="{StaticResource Body}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,6">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource PrimarySoft}"><TextBlock Text="3" Style="{StaticResource Label}" Foreground="{DynamicResource PrimaryText}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <TextBlock Text="Inquadra il codice QR" Style="{StaticResource Body}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </ContentControl>
+                    <Button Content="Collega il telefono" Command="{Binding EndWelcomeCommand}" CommandParameter="pair" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/>
+                    <Button Content="Lo faccio dopo" Command="{Binding EndWelcomeCommand}" Style="{StaticResource LinkButton}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- AVVISO BREVE -->
+        <Grid Margin="24" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+              s:Fade.OnShow="True" s:Fade.Rise="True" Visibility="{Binding Toast, Converter={StaticResource ShowText}}">
+            <Border CornerRadius="22" Background="{DynamicResource Raised}"><Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.25"/></Border.Effect></Border>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Toast}" Style="{StaticResource Label}" Margin="20,12" AutomationProperties.LiveSetting="Polite"/>
+                <Button Content="Annulla" Command="{Binding UndoCommand}" ToolTip="Ctrl+Z" Style="{StaticResource LinkButton}" Padding="16,8" Visibility="{Binding CanUndo, Converter={StaticResource Show}}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- FILE TRASCINATI SULLA FINESTRA -->
+        <Grid Background="{DynamicResource Scrim}" IsHitTestVisible="False" Visibility="{Binding Sounds.Dropping, Converter={StaticResource Show}}">
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Primary}" BorderThickness="2" CornerRadius="{StaticResource RadiusLarge}" Padding="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <Path Style="{StaticResource IconLarge}" Data="{StaticResource IconSounds}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Rilascia per aggiungere i suoni" Style="{StaticResource SheetTitle}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- COLLEGA UN TELEFONO -->
+        <Grid Background="{DynamicResource Scrim}" s:Fade.OnShow="True" Visibility="{Binding Pairing.IsOpen, Converter={StaticResource Show}}">
+            <Border x:Name="PairingPanel" Background="{DynamicResource Surface}" CornerRadius="{StaticResource RadiusLarge}" Width="424" Margin="16" VerticalAlignment="Center"
+                    s:Fade.OnShow="True" s:Fade.Rise="True" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Collega un telefono">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,20">
+                    <Grid DataContext="{Binding Pairing}" Margin="32,0">
+                        <StackPanel Visibility="{Binding IsScan, Converter={StaticResource Show}}">
+                            <TextBlock Text="Inquadra il codice" Style="{StaticResource SheetTitle}"/>
+                            <TextBlock Text="Apri PulsantPC sul telefono e scegli «Inquadra il QR»." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,16"/>
+                            <Border Background="White" CornerRadius="{StaticResource RadiusSmall}" Padding="4" Width="224" Height="224" HorizontalAlignment="Center">
+                                <Image Source="{Binding Qr}" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Codice QR per il collegamento"/>
+                            </Border>
+                            <TextBlock Text="{Binding Remaining}" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,8,0,12" Typography.NumeralAlignment="Tabular"/>
+                            <Button Content="Annulla" Command="{Binding CloseCommand}" Style="{StaticResource SecondaryButton}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsConfirm, Converter={StaticResource Show}}">
+                            <TextBlock Text="È lo stesso codice?" Style="{StaticResource SheetTitle}"/>
+                            <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,0"><Run Text="{Binding DeviceName, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=" vuole collegarsi. Confronta il codice sul suo schermo."/></TextBlock>
+                            <TextBlock Text="{Binding Code}" FontSize="{StaticResource FontNumber}" FontWeight="Bold" Foreground="{DynamicResource PrimaryText}" TextAlignment="Center" Margin="0,20" Typography.NumeralAlignment="Tabular"/>
+                            <Button Content="Sì, è uguale" Command="{Binding AcceptCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/>
+                            <Button Content="No, rifiuta" Command="{Binding RejectCommand}" Style="{StaticResource SecondaryButton}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsWaiting, Converter={StaticResource Show}}">
+                            <TextBlock Text="Ora conferma sul telefono" Style="{StaticResource SheetTitle}"/>
+                            <TextBlock Text="Premi «Sì, è uguale» anche lì." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,24"/>
+                            <Button Content="Annulla" Command="{Binding CloseCommand}" Style="{StaticResource SecondaryButton}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsDone, Converter={StaticResource Show}}">
+                            <Path Style="{StaticResource IconLarge}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Success}" Margin="0,0,0,12"/>
+                            <TextBlock Text="Telefono collegato" Style="{StaticResource SheetTitle}"/>
+                            <TextBlock Text="{Binding DeviceName}" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,24"/>
+                            <Button Content="Fine" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButton}"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsNoNetwork, Converter={StaticResource Show}}">
+                            <Path Style="{StaticResource IconLarge}" Data="{StaticResource IconNoWifi}" Margin="0,0,0,12"/>
+                            <TextBlock Text="Il PC non è in rete" Style="{StaticResource SheetTitle}"/>
+                            <TextBlock Text="Collegalo al Wi-Fi o al router usato dal telefono, poi riprova." Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,24"/>
+                            <Button Content="Riprova" Command="{Binding OpenCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/>
+                            <Button Content="Annulla" Command="{Binding CloseCommand}" Style="{StaticResource SecondaryButton}"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
